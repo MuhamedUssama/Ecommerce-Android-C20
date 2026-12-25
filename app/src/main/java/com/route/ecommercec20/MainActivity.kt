@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -42,7 +43,10 @@ import com.route.ecommercec20.features.order.presentation.cart.CartActions
 import com.route.ecommercec20.features.order.presentation.cart.CartUIEvents
 import com.route.ecommercec20.features.order.presentation.cart.CartViewModel
 import com.route.ecommercec20.features.profile.presentation.ProfileView
+import com.route.ecommercec20.features.wishlist.presentation.WishlistActions
+import com.route.ecommercec20.features.wishlist.presentation.WishlistUIEvents
 import com.route.ecommercec20.features.wishlist.presentation.WishlistView
+import com.route.ecommercec20.features.wishlist.presentation.WishlistViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -52,20 +56,31 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var cartViewModel: CartViewModel
 
+    @Inject
+    lateinit var wishlistViewModel: WishlistViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AppNavigation(cartViewModel = cartViewModel)
+            AppNavigation(
+                cartViewModel = cartViewModel,
+                wishlistViewModel = wishlistViewModel,
+            )
         }
     }
 }
 
 @Composable
-fun AppNavigation(cartViewModel: CartViewModel) {
+fun AppNavigation(
+    cartViewModel: CartViewModel,
+    wishlistViewModel: WishlistViewModel,
+) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
     val cartState by cartViewModel.stateFlow.collectAsStateWithLifecycle()
+    val wishlistState by wishlistViewModel.stateFlow.collectAsStateWithLifecycle()
     val cartQuantities = remember(cartState.cart) {
         cartState.cart.mapValues { it.value.count }
     }
@@ -89,6 +104,11 @@ fun AppNavigation(cartViewModel: CartViewModel) {
             cartViewModel.doAction(CartActions.RemoveFromCartAction(id = productId))
         }
     }
+    val onToggleWishlist: (String) -> Unit = remember(wishlistViewModel) {
+        { productId ->
+            wishlistViewModel.doAction(WishlistActions.ToggleWishListAction(productId = productId))
+        }
+    }
 
     LaunchedEffect(cartViewModel, isAuthScreen) {
         cartViewModel.uiEvents.collect { event ->
@@ -101,6 +121,32 @@ fun AppNavigation(cartViewModel: CartViewModel) {
                 }
 
                 CartUIEvents.SessionExpiredEvent -> {
+                    // Handled silently on auth screens; future work can route to LoginRoute.
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(wishlistViewModel, isAuthScreen, resources) {
+        wishlistViewModel.uiEvents.collect { event ->
+            when (event) {
+                is WishlistUIEvents.ShowErrorMessage -> {
+                    if (!isAuthScreen) {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(message = event.error.message)
+                    }
+                }
+
+                is WishlistUIEvents.ShowMessageEvent -> {
+                    if (!isAuthScreen) {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = resources.getString(event.messageResId),
+                        )
+                    }
+                }
+
+                WishlistUIEvents.SessionExpiredEvent -> {
                     // Handled silently on auth screens; future work can route to LoginRoute.
                 }
             }
@@ -122,6 +168,7 @@ fun AppNavigation(cartViewModel: CartViewModel) {
                         onRegisterNav = { navController.navigate(RegisterRoute) },
                         onHomeNav = {
                             cartViewModel.doAction(CartActions.GetCartAction)
+                            wishlistViewModel.doAction(WishlistActions.GetWishlistAction)
                             navController.navigate(HomeRoute) {
                                 popUpTo<LoginRoute> { inclusive = true }
                             }
@@ -155,6 +202,8 @@ fun AppNavigation(cartViewModel: CartViewModel) {
                                 onAddToCart = onAddToCart,
                                 onUpdateCartQuantity = onUpdateCartQuantity,
                                 onRemoveFromCart = onRemoveFromCart,
+                                wishlistIds = wishlistState.wishlistIds,
+                                onToggleWishlist = onToggleWishlist,
                             )
                         },
                         categoriesContent = { searchQuery ->
@@ -179,7 +228,18 @@ fun AppNavigation(cartViewModel: CartViewModel) {
                                 },
                             )
                         },
-                        wishlistContent = { searchQuery -> WishlistView(searchQuery = searchQuery) },
+                        wishlistContent = { searchQuery, onStartShopping ->
+                            WishlistView(
+                                searchQuery = searchQuery,
+                                state = wishlistState,
+                                onAction = wishlistViewModel::doAction,
+                                onProductClick = { productId ->
+                                    navController.navigate(ProductDetailsRoute(productId))
+                                },
+                                onAddToCart = onAddToCart,
+                                onStartShopping = onStartShopping,
+                            )
+                        },
                         profileContent = { ProfileView() },
                     )
                 }
@@ -194,6 +254,8 @@ fun AppNavigation(cartViewModel: CartViewModel) {
                         onAddToCart = onAddToCart,
                         onUpdateCartQuantity = onUpdateCartQuantity,
                         onRemoveFromCart = onRemoveFromCart,
+                        wishlistIds = wishlistState.wishlistIds,
+                        onToggleWishlist = onToggleWishlist,
                     )
                 }
                 composable<ProductDetailsRoute> {
@@ -204,6 +266,8 @@ fun AppNavigation(cartViewModel: CartViewModel) {
                         onAddToCart = onAddToCart,
                         onUpdateCartQuantity = onUpdateCartQuantity,
                         onRemoveFromCart = onRemoveFromCart,
+                        wishlistIds = wishlistState.wishlistIds,
+                        onToggleWishlist = onToggleWishlist,
                     )
                 }
             }

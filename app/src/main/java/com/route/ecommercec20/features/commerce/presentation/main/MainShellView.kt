@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 fun MainShellView(
     homeContent: @Composable (searchQuery: String, onViewAllCategories: () -> Unit) -> Unit,
     categoriesContent: @Composable (searchQuery: String) -> Unit,
-    wishlistContent: @Composable (searchQuery: String) -> Unit,
+    wishlistContent: @Composable (searchQuery: String, onStartShopping: () -> Unit) -> Unit,
     profileContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     cartItemCount: Int = 0,
@@ -118,7 +118,7 @@ fun MainShellView(
                 when (selectedTab) {
                     HomeTab.HOME -> homeContent(searchQuery) { selectedTab = HomeTab.CATEGORIES }
                     HomeTab.CATEGORIES -> categoriesContent(searchQuery)
-                    HomeTab.WISHLIST -> wishlistContent(searchQuery)
+                    HomeTab.WISHLIST -> wishlistContent(searchQuery) { selectedTab = HomeTab.HOME }
                     HomeTab.PROFILE -> profileContent()
                 }
             }
@@ -144,7 +144,7 @@ private fun MainShellViewPreview() {
                 )
             },
             categoriesContent = {},
-            wishlistContent = {},
+            wishlistContent = { _, _ -> },
             profileContent = {},
             cartItemCount = 2,
         )

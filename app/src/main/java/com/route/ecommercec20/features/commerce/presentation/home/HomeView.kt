@@ -46,6 +46,8 @@ fun HomeView(
     onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
     onRemoveFromCart: ((productId: String) -> Unit)? = null,
+    wishlistIds: Set<String>? = null,
+    onToggleWishlist: ((productId: String) -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -94,6 +96,8 @@ fun HomeView(
         onAddToCart = onAddToCart,
         onUpdateCartQuantity = onUpdateCartQuantity,
         onRemoveFromCart = onRemoveFromCart,
+        wishlistIds = wishlistIds,
+        onToggleWishlist = onToggleWishlist,
         modifier = modifier,
     )
 }
@@ -107,6 +111,8 @@ private fun HomeContent(
     onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
     onRemoveFromCart: ((productId: String) -> Unit)? = null,
+    wishlistIds: Set<String>? = null,
+    onToggleWishlist: ((productId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val bannersFactory = remember(onAction) {
@@ -122,19 +128,27 @@ private fun HomeContent(
             onRetryClick = { onAction(HomeActions.LoadHomeDataAction) },
         )
     }
+    val effectiveFavoriteIds = wishlistIds ?: state.favoriteProductIds
     val productsFactory = remember(
-        state.favoriteProductIds,
+        effectiveFavoriteIds,
         cartQuantities,
         onAction,
         onAddToCart,
         onUpdateCartQuantity,
         onRemoveFromCart,
+        onToggleWishlist,
     ) {
         ProductsHomeFactoryImpl(
-            favoriteProductIds = state.favoriteProductIds,
+            favoriteProductIds = effectiveFavoriteIds,
             cartQuantities = cartQuantities,
             onProductClick = { product -> onAction(HomeActions.ClickProductAction(product)) },
-            onFavoriteClick = { product -> onAction(HomeActions.ToggleFavoriteAction(product)) },
+            onFavoriteClick = { product ->
+                if (onToggleWishlist != null) {
+                    onToggleWishlist(product.id)
+                } else {
+                    onAction(HomeActions.ToggleFavoriteAction(product))
+                }
+            },
             onAddToCartClick = { product ->
                 if (onAddToCart != null) {
                     onAddToCart(product.id, product.activePrice())

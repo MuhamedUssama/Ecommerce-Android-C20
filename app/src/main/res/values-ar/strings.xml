@@ -69,6 +69,19 @@
     <string name="product_details_error_title">تعذّر تحميل تفاصيل المنتج</string>
     <string name="product_details_search_coming_soon">البحث قريباً</string>
 
+    <!-- Wishlist Tab -->
+    <string name="wishlist_add_to_cart">أضف إلى السلة</string>
+    <string name="wishlist_out_of_stock">غير متوفر حالياً</string>
+    <string name="wishlist_no_rating">لا توجد تقييمات بعد</string>
+    <string name="wishlist_empty_title">قائمة المفضلة فارغة</string>
+    <string name="wishlist_empty_subtitle">احفظ منتجاتك المفضلة هنا للعودة إليها وتسوقها بسهولة لاحقاً.</string>
+    <string name="wishlist_start_shopping">ابدأ التسوق</string>
+    <string name="wishlist_search_empty_title">لا توجد منتجات مطابقة في المفضلة</string>
+    <string name="wishlist_search_empty_subtitle">جرّب كلمة بحث أخرى أو امسح البحث.</string>
+    <string name="wishlist_error_title">تعذّر تحميل قائمة المفضلة</string>
+    <string name="wishlist_added_message">تمت الإضافة إلى المفضلة</string>
+    <string name="wishlist_removed_message">تمت الإزالة من المفضلة</string>
+
     <!-- Accessibility Content Descriptions -->
     <string name="cd_route_logo">شعار روت</string>
     <string name="cd_open_cart">فتح سلة التسوق</string>
@@ -85,4 +98,6 @@
     <string name="cd_remove_from_cart">إزالة من السلة</string>
     <string name="cd_category_banner">بانر ترويجي لفئة %1$s</string>
     <string name="cd_subcategory_item">الفئة الفرعية %1$s</string>
+    <string name="cd_wishlist_product_image">صورة %1$s</string>
+    <string name="cd_wishlist_rating">التقييم %1$s من 5</string>
 </resources>

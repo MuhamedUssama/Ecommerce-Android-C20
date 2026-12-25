@@ -56,6 +56,8 @@ fun ProductListView(
     onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
     onRemoveFromCart: ((productId: String) -> Unit)? = null,
+    wishlistIds: Set<String>? = null,
+    onToggleWishlist: ((productId: String) -> Unit)? = null,
     viewModel: ProductListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -104,6 +106,8 @@ fun ProductListView(
         onAddToCart = onAddToCart,
         onUpdateCartQuantity = onUpdateCartQuantity,
         onRemoveFromCart = onRemoveFromCart,
+        wishlistIds = wishlistIds,
+        onToggleWishlist = onToggleWishlist,
         modifier = modifier,
     )
 }
@@ -124,6 +128,8 @@ internal fun ProductListContent(
     onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
     onRemoveFromCart: ((productId: String) -> Unit)? = null,
+    wishlistIds: Set<String>? = null,
+    onToggleWishlist: ((productId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -168,6 +174,8 @@ internal fun ProductListContent(
                 onAddToCart = onAddToCart,
                 onUpdateCartQuantity = onUpdateCartQuantity,
                 onRemoveFromCart = onRemoveFromCart,
+                wishlistIds = wishlistIds,
+                onToggleWishlist = onToggleWishlist,
             )
         }
     }
@@ -181,6 +189,8 @@ private fun ProductListBody(
     onAddToCart: ((productId: String, unitPrice: Double) -> Unit)?,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)?,
     onRemoveFromCart: ((productId: String) -> Unit)?,
+    wishlistIds: Set<String>?,
+    onToggleWishlist: ((productId: String) -> Unit)?,
 ) {
     when (state.products.status) {
         Status.INITIAL,
@@ -210,6 +220,8 @@ private fun ProductListBody(
                     onAddToCart = onAddToCart,
                     onUpdateCartQuantity = onUpdateCartQuantity,
                     onRemoveFromCart = onRemoveFromCart,
+                    wishlistIds = wishlistIds,
+                    onToggleWishlist = onToggleWishlist,
                 )
             }
         }
@@ -258,6 +270,8 @@ private fun ProductListGrid(
     onAddToCart: ((productId: String, unitPrice: Double) -> Unit)?,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)?,
     onRemoveFromCart: ((productId: String) -> Unit)?,
+    wishlistIds: Set<String>?,
+    onToggleWishlist: ((productId: String) -> Unit)?,
 ) {
     val gridState = rememberLazyGridState()
     val shouldLoadMore by remember(
@@ -313,10 +327,16 @@ private fun ProductListGrid(
                 priceAfterDiscount = product.priceAfterDiscount
                     .takeIf { it > 0.0 && it < product.price },
                 rating = product.rating,
-                isFavorite = product.id in state.favoriteProductIds,
+                isFavorite = product.id in (wishlistIds ?: state.favoriteProductIds),
                 cartQuantity = currentQty,
                 onClick = { onAction(ProductListActions.ClickProductAction(product)) },
-                onFavoriteClick = { onAction(ProductListActions.ToggleFavoriteAction(product)) },
+                onFavoriteClick = {
+                    if (onToggleWishlist != null) {
+                        onToggleWishlist(product.id)
+                    } else {
+                        onAction(ProductListActions.ToggleFavoriteAction(product))
+                    }
+                },
                 onAddToCartClick = {
                     if (onAddToCart != null) {
                         onAddToCart(product.id, activePrice)

@@ -49,6 +49,8 @@ fun ProductDetailsView(
     onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
     onRemoveFromCart: ((productId: String) -> Unit)? = null,
+    wishlistIds: Set<String>? = null,
+    onToggleWishlist: ((productId: String) -> Unit)? = null,
     viewModel: ProductDetailsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
@@ -102,6 +104,8 @@ fun ProductDetailsView(
         onAddToCart = onAddToCart,
         onUpdateCartQuantity = onUpdateCartQuantity,
         onRemoveFromCart = onRemoveFromCart,
+        wishlistIds = wishlistIds,
+        onToggleWishlist = onToggleWishlist,
         modifier = modifier,
     )
 }
@@ -118,6 +122,8 @@ internal fun ProductDetailsContent(
     onAddToCart: ((productId: String, unitPrice: Double) -> Unit)? = null,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
     onRemoveFromCart: ((productId: String) -> Unit)? = null,
+    wishlistIds: Set<String>? = null,
+    onToggleWishlist: ((productId: String) -> Unit)? = null,
 ) {
     val currentProduct = state.product.data
     val showBottomBar = state.product.status == Status.SUCCESS && currentProduct != null
@@ -208,6 +214,8 @@ internal fun ProductDetailsContent(
                         inCartQuantity = inCartQuantity,
                         onUpdateCartQuantity = onUpdateCartQuantity,
                         onRemoveFromCart = onRemoveFromCart,
+                        wishlistIds = wishlistIds,
+                        onToggleWishlist = onToggleWishlist,
                         modifier = Modifier.padding(paddingValues),
                     )
                 }
@@ -225,6 +233,8 @@ private fun ProductDetailsLoadedBody(
     inCartQuantity: Int = 0,
     onUpdateCartQuantity: ((productId: String, count: Int) -> Unit)? = null,
     onRemoveFromCart: ((productId: String) -> Unit)? = null,
+    wishlistIds: Set<String>? = null,
+    onToggleWishlist: ((productId: String) -> Unit)? = null,
 ) {
     val images = remember(product.image, product.images) {
         product.images.ifEmpty {
@@ -253,8 +263,14 @@ private fun ProductDetailsLoadedBody(
         ProductImageCarousel(
             productName = product.name,
             images = images,
-            isWishlisted = state.isWishlisted,
-            onFavoriteClick = { onAction(ProductDetailsActions.ToggleWishlistAction) },
+            isWishlisted = wishlistIds?.contains(product.id) ?: state.isWishlisted,
+            onFavoriteClick = {
+                if (onToggleWishlist != null) {
+                    onToggleWishlist(product.id)
+                } else {
+                    onAction(ProductDetailsActions.ToggleWishlistAction)
+                }
+            },
         )
         20.VerticalSpacing()
         ProductTitlePriceSection(product = product)

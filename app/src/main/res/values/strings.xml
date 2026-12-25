@@ -69,6 +69,19 @@
     <string name="product_details_error_title">Couldn\'t load product details</string>
     <string name="product_details_search_coming_soon">Search is coming soon</string>
 
+    <!-- Wishlist Tab -->
+    <string name="wishlist_add_to_cart">Add to Cart</string>
+    <string name="wishlist_out_of_stock">Out of stock</string>
+    <string name="wishlist_no_rating">No ratings yet</string>
+    <string name="wishlist_empty_title">Your wishlist is empty</string>
+    <string name="wishlist_empty_subtitle">Save your favorite products here to easily find and shop them later.</string>
+    <string name="wishlist_start_shopping">Start Shopping</string>
+    <string name="wishlist_search_empty_title">No matching wishlist items</string>
+    <string name="wishlist_search_empty_subtitle">Try another keyword or clear your search.</string>
+    <string name="wishlist_error_title">Couldn\'t load your wishlist</string>
+    <string name="wishlist_added_message">Added to wishlist</string>
+    <string name="wishlist_removed_message">Removed from wishlist</string>
+
     <!-- Accessibility Content Descriptions -->
     <string name="cd_route_logo">Route logo</string>
     <string name="cd_open_cart">Open shopping cart</string>
@@ -85,4 +98,6 @@
     <string name="cd_remove_from_cart">Remove from cart</string>
     <string name="cd_category_banner">%1$s promotional banner</string>
     <string name="cd_subcategory_item">%1$s subcategory</string>
+    <string name="cd_wishlist_product_image">%1$s image</string>
+    <string name="cd_wishlist_rating">Rating %1$s out of 5</string>
 </resources>
