@@ -28,7 +28,7 @@ flowchart LR
     subgraph Shell["MainShellView (SaveableStateHolder + BackHandler)"]
         T1["HomeTab.HOME → HomeView(searchQuery)"]
         T2["HomeTab.CATEGORIES → CategoriesView(searchQuery)"]
-        T3["HomeTab.WISHLIST → WishlistView(searchQuery)"]
+        T3["HomeTab.WISHLIST → WishlistView(searchQuery, onStartShopping)"]
         T4["HomeTab.PROFILE → ProfileView()"]
     end
 
@@ -38,6 +38,8 @@ flowchart LR
     T2 -->|"onSubCategoryClick(subCategory)"| PL
     PL -->|onBackClick / popBackStack| Home
     T1 -->|"onProductClick(productId)"| PD["ProductDetailsRoute → ProductDetailsView"]
+    T3 -->|"onProductClick(productId)"| PD
+    T3 -->|"onStartShopping"| T1
     PL -->|"onProductClick(productId)"| PD
     PD -->|"onBackClick / navigateUp"| Prev["Previous destination<br/>(HomeRoute or ProductListRoute)"]
 ```
@@ -90,7 +92,18 @@ composable<HomeRoute> {
                 },
             )
         },
-        wishlistContent = { searchQuery -> WishlistView(searchQuery = searchQuery) },
+        wishlistContent = { searchQuery, onStartShopping ->
+            WishlistView(
+                searchQuery = searchQuery,
+                state = wishlistState,
+                onAction = wishlistViewModel::doAction,
+                onProductClick = { productId ->
+                    navController.navigate(ProductDetailsRoute(productId))
+                },
+                onAddToCart = onAddToCart,
+                onStartShopping = onStartShopping,
+            )
+        },
         profileContent = { ProfileView() },
     )
 }
@@ -100,11 +113,25 @@ composable<ProductListRoute> {
         onProductClick = { productId ->
             navController.navigate(ProductDetailsRoute(productId))
         },
+        cartItemCount = cartState.totalItemCount,
+        cartQuantities = cartQuantities,
+        onAddToCart = onAddToCart,
+        onUpdateCartQuantity = onUpdateCartQuantity,
+        onRemoveFromCart = onRemoveFromCart,
+        wishlistIds = wishlistState.wishlistIds,
+        onToggleWishlist = onToggleWishlist,
     )
 }
 composable<ProductDetailsRoute> {
     ProductDetailsView(
         onBackClick = { navController.navigateUp() },
+        cartItemCount = cartState.totalItemCount,
+        cartQuantities = cartQuantities,
+        onAddToCart = onAddToCart,
+        onUpdateCartQuantity = onUpdateCartQuantity,
+        onRemoveFromCart = onRemoveFromCart,
+        wishlistIds = wishlistState.wishlistIds,
+        onToggleWishlist = onToggleWishlist,
     )
 }
 ```
@@ -127,6 +154,7 @@ composable<ProductDetailsRoute> {
 | :--- | :--- | :--- |
 | Home product carousel card | `HomeView.onProductClick(productId)` | `productId = product.id` |
 | Products List 2-column grid card | `ProductListView.onProductClick(productId)` | `productId = product.id` |
+| Wishlist tab item card | `WishlistView.onProductClick(productId)` | `productId = item.id` |
 
 > `ProductDetailsViewModel` reads `productId` type-safely via `savedStateHandle.toRoute<ProductDetailsRoute>().productId.trim()` and validates it against `String.isValidProductId()`. `onSearchClick` and `onCartClick` are omitted in `MainActivity.kt` and currently fall back to localized "coming soon" snackbars (`R.string.product_details_search_coming_soon`, `R.string.home_cart_coming_soon`). See [13-feature-product-details.md](./13-feature-product-details.md).
 

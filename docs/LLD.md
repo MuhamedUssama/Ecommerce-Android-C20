@@ -85,7 +85,7 @@ com.route.ecommercec20/
 │   │   ├── StorageModule.kt                # DataStore & LocalStorageService
 │   │   ├── AuthModule.kt                   # Auth API, LocalDS, Repo
 │   │   ├── CommerceModule.kt               # [Implemented] CommerceApiClient, CommerceRepo binding
-│   │   ├── WishlistModule.kt               # [Planned] Wishlist API, Repo, UseCases
+│   │   ├── WishlistModule.kt               # [Implemented] WishListApiClient, WishlistRepo -> WishlistRepoImpl binding
 │   │   └── OrderModule.kt                  # [Implemented] OrderApiClient, OrdersRepo -> OrdersRepoImpl binding
 │   ├── network/
 │   │   ├── AuthInterceptor.kt              # Injects `token` header from DataStore
@@ -119,9 +119,9 @@ com.route.ecommercec20/
     │       ├── product_list/               # [Implemented] ProductListView, ProductListViewModel, ProductListState, ProductListActions, ProductListStateViews
     │       └── product_details/            # [Implemented] ProductDetailsView, ProductDetailsViewModel, ProductDetailsState, ProductDetailsActions, ProductDetailsComposables, ProductDetailsStateViews
     ├── wishlist/
-    │   ├── data/                           # [Planned] WishlistApiClient, DTOs, WishlistRepoImpl
-    │   ├── domain/                         # [Planned] WishlistRepo, GetWishlistUseCase, ToggleWishlistUseCase
-    │   └── presentation/                   # [Implemented template] WishlistView (+ planned WishlistViewModel, WishlistState)
+    │   ├── data/                           # [Implemented] WishListApiClient (/api/v1/wishlist), DTOs (AddToWishlistRequestDto, WishlistResponseDto, WishlistMutationResponseDto), WishlistMapper, WishlistRepoImpl
+    │   ├── domain/                         # [Implemented] WishlistItem, WishlistMutationResult, WishlistRepo, GetWishlist/AddToWishlist/RemoveFromWishlist UseCases
+    │   └── presentation/                   # [Implemented] @Singleton WishlistViewModel, WishlistState, WishlistActions/WishlistUIEvents, WishlistView, composables/ (WishlistItemCard, WishlistStates)
     ├── order/
     │   ├── data/                           # [Implemented] OrderApiClient (/api/v2/cart), CartResponse (JsonElement?), Add/Update DTOs, OrderMapper, OrdersRepoImpl
     │   ├── domain/                         # [Implemented] CartItem, OrdersRepo, GetCart/AddToCart/UpdateCart/RemoveFromCart UseCases
@@ -333,6 +333,33 @@ data class ProductReview(
     val productId: String,
     val createdAt: String
 )
+
+// Implemented in features/wishlist/domain/entities/WishlistItem.kt
+data class WishlistItem(
+    val id: String,
+    val title: String,
+    val imageCover: String,
+    val price: Double,
+    val priceAfterDiscount: Double = 0.0,
+    val rating: Double = 0.0,
+    val ratingsQuantity: Int = 0,
+    val sold: Long = 0L,
+    val quantityInStock: Int = 0,
+    val description: String = "",
+    val images: List<String> = emptyList(),
+    val categoryName: String = "",
+    val brandName: String = "",
+) {
+    val hasDiscount: Boolean get() = (priceAfterDiscount > 0.0) && (priceAfterDiscount < price)
+    val effectivePrice: Double get() = if (hasDiscount) priceAfterDiscount else price
+    val isInStock: Boolean get() = quantityInStock > 0
+}
+
+// Implemented in features/wishlist/domain/entities/WishlistMutationResult.kt
+data class WishlistMutationResult(
+    val message: String,
+    val productIds: Set<String>,
+)
 ```
 
 ### 5.2 Shared Generic API Response DTOs
@@ -476,19 +503,31 @@ sealed interface ProductDetailsUIEvents {
 ```
 See [13-feature-product-details.md](./13-feature-product-details.md) for full `ProductDetailsViewModel`, image carousel, `testTag`s, Option 1 scope, and security hardening details.
 
-### 6.4 Wishlist Screen
+### 6.4 Wishlist Screen (`@Singleton WishlistViewModel`)
+Implemented in `features/wishlist/presentation/` and hoisted in `MainActivity.kt` (matching `CartViewModel`) so `wishlistIds` and `onToggleWishlist` stay synchronized across `WishlistView`, `HomeView`, `ProductListView`, and `ProductDetailsView` without cross-feature imports. See [13-feature-wishlist.md](./13-feature-wishlist.md) for full details.
+
 ```kotlin
 data class WishlistState(
-    val items: Resources<List<Product>> = Resources.Initial(),
-    val searchQuery: String = "",
-    val busyProductIds: Set<String> = emptySet()
-)
+    val wishlistStatus: Resources<List<WishlistItem>> = Resources.Initial(),
+    val items: List<WishlistItem> = emptyList(),
+    val wishlistIds: Set<String> = emptySet(),
+    val pendingProductIds: Set<String> = emptySet(),
+) {
+    val itemCount: Int get() = items.size
+    fun filteredItems(searchQuery: String): List<WishlistItem>
+}
 
-sealed interface WishlistAction {
-    data object LoadWishlist : WishlistAction
-    data class RemoveFromWishlist(val productId: String) : WishlistAction
-    data class MoveToCart(val productId: String) : WishlistAction
-    data class OnSearchChange(val query: String) : WishlistAction
+sealed interface WishlistActions {
+    data object GetWishlistAction : WishlistActions
+    data class AddToWishListAction(val productId: String) : WishlistActions
+    data class RemoveFromWishListAction(val productId: String) : WishlistActions
+    data class ToggleWishListAction(val productId: String) : WishlistActions
+}
+
+sealed interface WishlistUIEvents {
+    data class ShowErrorMessage(val error: AppError) : WishlistUIEvents
+    data class ShowMessageEvent(@param:StringRes val messageResId: Int) : WishlistUIEvents
+    data object SessionExpiredEvent : WishlistUIEvents
 }
 ```
 

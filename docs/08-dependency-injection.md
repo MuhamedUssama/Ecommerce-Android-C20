@@ -14,6 +14,7 @@
 | `AuthModule` | `core/di/AuthModule.kt` | `SingletonComponent` | `abstract class` | `@Binds bindAuthRepo(AuthRepoImpl): AuthRepo`<br/>`@Binds bindAuthLocalDatasource(AuthLocalDatasourceImpl): AuthLocalDatasource`<br/>`@Provides provideApiClient(Retrofit): AuthApiClient` |
 | `CommerceModule` | `core/di/CommerceModule.kt` | `SingletonComponent` | `abstract class` | `@Binds bindCommerceRepo(CommerceRepoImpl): CommerceRepo`<br/>`@Provides provideCommerceApi(Retrofit): CommerceApiClient` |
 | `OrderModule` | `core/di/OrderModule.kt` | `SingletonComponent` | `abstract class` | `@Binds bindOrdersRepo(OrdersRepoImpl): OrdersRepo`<br/>`@Provides getOrdersApiClient(Retrofit): OrderApiClient` |
+| `WishlistModule` | `core/di/WishlistModule.kt` | `SingletonComponent` | `abstract class` | `@Binds bindWishlistRepo(WishlistRepoImpl): WishlistRepo`<br/>`@Provides @Singleton provideWishlistApiClient(Retrofit): WishListApiClient` |
 
 ---
 
@@ -33,6 +34,14 @@
 
 ---
 
-## 4. Baseline Security Note
+## 4. Wishlist Feature DI Notes
+
+- `WishlistModule` (`core/di/WishlistModule.kt`) provides `@Singleton WishListApiClient` and binds `WishlistRepoImpl` → `WishlistRepo` in `SingletonComponent`.
+- `GetWishlistUseCase`, `AddToWishlistUseCase`, and `RemoveFromWishlistUseCase` (`features/wishlist/domain/use_case/`) are constructor-injected via `@Inject`.
+- `WishlistViewModel` (`features/wishlist/presentation/WishlistViewModel.kt`) is annotated with `@Singleton` (not `@HiltViewModel`) so a single shared wishlist state lives across `WishlistView`, `HomeView`, `ProductListView`, and `ProductDetailsView`. It is field-injected into `MainActivity` and passed into `AppNavigation(cartViewModel, wishlistViewModel)`.
+
+---
+
+## 5. Baseline Security Note
 
 - `NetworkModule.provideOkHttpClient` attaches `HttpLoggingInterceptor` (`BODY` and `HEADERS`) unconditionally and builds `ChuckerInterceptor` without header redaction (`SEC-01` / `BASE-01`, HIGH). Gate verbose HTTP logging behind `BuildConfig.DEBUG` and redact the `token` header in Chucker in a dedicated hardening pass.

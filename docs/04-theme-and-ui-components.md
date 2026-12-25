@@ -327,6 +327,16 @@ Font family: `R.font.roboto` (`RobotoFontFamily`). Scales from `displayLarge` (`
 | `product_details_loading_shimmer` | `ProductDetailsLoadingShimmer` | Full-screen Product Details shimmer skeleton |
 | `product_details_error_view` | `ProductDetailsErrorView` | Centered error state container |
 | `product_details_retry_button` | `ProductDetailsErrorView` | Retry button (`minHeight = 48.dp`) |
+| `wishlist_list` | `WishlistView` (`WishlistContent`) | Populated `LazyColumn` of wishlist cards |
+| `wishlist_item_<id>` | `WishlistItemCard` | Individual wishlist product card root |
+| `wishlist_favorite_<id>` | `WishlistItemCard` / `FavoriteCircleButton` | Heart button removing the item from wishlist |
+| `wishlist_add_to_cart_<id>` | `WishlistItemCard` | "Add to Cart" / "Out of stock" CTA button |
+| `wishlist_loading_shimmer` | `WishlistShimmerList` | 5-item shimmer skeleton list |
+| `wishlist_empty_view` | `WishlistEmptyState` | Empty wishlist state container |
+| `wishlist_start_shopping_button` | `WishlistEmptyState` | "Start Shopping" button switching to Home tab |
+| `wishlist_search_empty_view` | `WishlistSearchEmptyState` | Empty search-filter matches container |
+| `wishlist_error_view` | `WishlistErrorState` | Wishlist load error container |
+| `wishlist_retry_button` | `WishlistErrorState` | Retry button on wishlist load error |
 
 ---
 
@@ -403,3 +413,16 @@ Default strings live in `app/src/main/res/values/strings.xml` and Arabic RTL tra
 | `cd_decrease_quantity` | `Decrease quantity` | `إنقاص الكمية` |
 | `cd_increase_quantity` | `Increase quantity` | `زيادة الكمية` |
 | `cd_product_image_slide` | `%1$s image %2$d of %3$d` | `صورة %1$s رقم %2$d من %3$d` |
+| `wishlist_add_to_cart` | `Add to Cart` | `أضف إلى السلة` |
+| `wishlist_out_of_stock` | `Out of stock` | `غير متوفر حالياً` |
+| `wishlist_no_rating` | `No ratings yet` | `لا توجد تقييمات بعد` |
+| `wishlist_empty_title` | `Your wishlist is empty` | `قائمة المفضلة فارغة` |
+| `wishlist_empty_subtitle` | `Save your favorite products here to easily find and shop them later.` | `احفظ منتجاتك المفضلة هنا للعودة إليها وتسوقها بسهولة لاحقاً.` |
+| `wishlist_start_shopping` | `Start Shopping` | `ابدأ التسوق` |
+| `wishlist_search_empty_title` | `No matching wishlist items` | `لا توجد منتجات مطابقة في المفضلة` |
+| `wishlist_search_empty_subtitle` | `Try another keyword or clear your search.` | `جرّب كلمة بحث أخرى أو امسح البحث.` |
+| `wishlist_error_title` | `Couldn't load your wishlist` | `تعذّر تحميل قائمة المفضلة` |
+| `wishlist_added_message` | `Added to wishlist` | `تمت الإضافة إلى المفضلة` |
+| `wishlist_removed_message` | `Removed from wishlist` | `تمت الإزالة من المفضلة` |
+| `cd_wishlist_product_image` | `%1$s image` | `صورة %1$s` |
+| `cd_wishlist_rating` | `Rating %1$s out of 5` | `التقييم %1$s من 5` |

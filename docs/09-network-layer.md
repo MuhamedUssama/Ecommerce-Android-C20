@@ -56,9 +56,23 @@
 - `CartResponse.Data.CartProductResponse.product` is typed as `JsonElement?`.
 - `OrderMapper.kt` (`CartResponse.toCartItems()`) uses `extractProductId(product, fallbackId)` to handle both JSON string primitives and JSON objects (`_id` then `id`), falling back to `CartProductResponse.id` if missing. Counts and prices are coerced non-negative (`>= 0` / `>= 0.0`).
 
+### 2.3 `WishListApiClient`
+- **File:** `app/src/main/java/com/route/ecommercec20/features/wishlist/data/datasource/api/WishListApiClient.kt`
+- **DI Binding:** `WishlistModule.provideWishlistApiClient(retrofit: Retrofit)`
+
+| Method | Endpoint | Function Signature | Request / Response DTO |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/wishlist` | `suspend fun getWithList(): WishlistResponseDto` | Response: `WishlistResponseDto` |
+| `POST` | `/api/v1/wishlist` | `suspend fun addToWishList(@Body request: AddToWishlistRequestDto): WishlistMutationResponseDto` | Body: `AddToWishlistRequestDto(productId: String)`<br/>Response: `WishlistMutationResponseDto` |
+| `DELETE` | `/api/v1/wishlist/{productId}` | `suspend fun removeFromWishlist(@Path("productId") productId: String): WishlistMutationResponseDto` | Response: `WishlistMutationResponseDto` |
+
+#### `/api/v1/wishlist` Notes
+- Requires the `token: <jwt>` header injected automatically by `AuthInterceptor`.
+- `WishlistRepoImpl.addToWishlist(productId)` and `removeFromWishlist(productId)` validate `productId.isValidProductId()` (`core/utils/Validation.kt`) before making a network call, failing fast with `AppError.BadRequestError("Invalid product ID", IllegalArgumentException("Invalid product ID"))` on invalid IDs.
+
 ---
 
-## 3. DTOs & Mappers (Commerce & Order)
+## 3. DTOs & Mappers (Commerce, Order & Wishlist)
 
 | DTO | File | Notes |
 | :--- | :--- | :--- |
@@ -69,6 +83,9 @@
 | `CartResponse` | `features/order/data/models/CartResponse.kt` | Cart v2 response wrapper with `data.products[]` (`CartProductResponse.product: JsonElement?`). |
 | `AddToCartRequest` | `features/order/data/models/AddToCartRequest.kt` | `POST /api/v2/cart` body: `productId: String?`. |
 | `UpdateCartRequest` | `features/order/data/models/UpdateCartRequest.kt` | `PUT /api/v2/cart/{id}` body: `count: Int?`. |
+| `AddToWishlistRequestDto` | `features/wishlist/data/models/AddToWishlistRequestDto.kt` | `POST /api/v1/wishlist` body: `productId: String`. |
+| `WishlistResponseDto` | `features/wishlist/data/models/WishlistResponseDto.kt` | `GET /api/v1/wishlist` wrapper (`status`, `count`, `data: List<WishlistProductDto?>?`) with nested `WishlistProductDto`, `CategoryDto`, `BrandDto`, `SubCategoryDto`. |
+| `WishlistMutationResponseDto` | `features/wishlist/data/models/WishlistMutationResponseDto.kt` | `POST /api/v1/wishlist` & `DELETE /api/v1/wishlist/{productId}` response (`status`, `message`, `data: List<String?>?` of wishlisted product IDs). |
 
 ### 3.1 `CommerceMapper.kt` Product Mapping & Hardening Guards
 - **`ProductsResponse.toProducts(): List<Product>`:**
@@ -85,6 +102,15 @@
 - **`ProductsResponse.toPaginatedProducts(): PaginatedProducts`:**
   - Normalizes `currentPage` with `.coerceAtLeast(1)` (default `1`) and `numberOfPages` with `.coerceAtLeast(1)` (default `currentPage`), preserving nullable `nextPage`.
   - `PaginatedProducts.hasNextPage` evaluates `nextPage != null && currentPage < numberOfPages`.
+
+### 3.2 `WishlistMapper.kt` Mapping & Hardening Guards
+- **`WishlistResponseDto.toWishlistItems(): List<WishlistItem>` & `WishlistProductDto.toWishlistItem(): WishlistItem?`:**
+  - Resolves `id` first, falling back to `_id` (`mongoId`), and drops items where both are null/blank.
+  - Sanitizes `imageCover` and `images` via `sanitizeImageUrl()` (`HTTPS`-only scheme + non-blank host parsed via `java.net.URI`) and builds a deduplicated, ordered gallery via `buildOrderedImages()`.
+  - Normalizes `description` whitespace (`Regex("\\s+")` → single space + trim) and trims `title`, `categoryName`, and `brandName`.
+  - Guards numeric fields with `safeNonNegative()` (finite & `>= 0.0`), `safeRating()` (finite & `0.0..5.0`), and `.coerceAtLeast(0)` / `.coerceAtLeast(0L)` for `ratingsQuantity`, `quantityInStock`, and `sold`.
+- **`WishlistMutationResponseDto.toWishlistProductIds(): Set<String>` & `toWishlistMutationResult(): WishlistMutationResult`:**
+  - Trims and filters null/blank product IDs into an order-preserving `LinkedHashSet` and trims `message`.
 
 ---
 
